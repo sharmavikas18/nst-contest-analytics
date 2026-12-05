@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+model Course {
+  id           String @id
+  lastSuccess  String @default("") @map("last_success")
+  cursorValue  String? @map("cursor_value")
+  settings     String
+  scheduledAt  String? @map("scheduled_at")
+  enrollments  Enrollment[]
+  contests     Contest[]
+  snapshots    Snapshot[]
+  jobs         SyncJob[]
+  connections  SourceConnection[]
+  @@map("courses")
+}
+model Student {
+  id String @id
+  payload String
+  enrollments Enrollment[]
+  results Result[]
+  @@map("students")
+}
+model Enrollment {
+  courseId String @map("course_id")
+  studentId String @map("student_id")
+  course Course @relation(fields: [courseId], references: [id])
+  student Student @relation(fields: [studentId], references: [id])
+  @@id([courseId, studentId])
+  @@map("course_enrollments")
+}
+model Contest {
+  id String @id
+  courseId String @map("course_id")
+  contestDate String @map("contest_date")
+  payload String
+  course Course @relation(fields: [courseId], references: [id])
+  results Result[]
+  @@index([courseId, contestDate], map: "contests_course_date")
+  @@map("contests")
+}
+model Result {
+  contestId String @map("contest_id")
+  studentId String @map("student_id")
+  payload String
+  contest Contest @relation(fields: [contestId], references: [id])
+  student Student @relation(fields: [studentId], references: [id])
+  @@id([contestId, studentId])
+  @@index([studentId], map: "results_student")
+  @@map("contest_results")
+}
+model Snapshot {
+  id String @id
+  courseId String @map("course_id")
+  capturedAt String @map("captured_at")
+  dataset String
+  course Course @relation(fields: [courseId], references: [id])
+  @@index([courseId, capturedAt], map: "snapshots_course_date")
+  @@map("ranking_snapshots")
+}
+model SyncJob {
+  id String @id
+  courseId String @map("course_id")
+  kind String
+  status String
+  createdAt String @map("created_at")
+  finishedAt String? @map("finished_at")
+  detail String?
+  payload String?
+  progress String?
+  lease String?
+  leaseUntil String? @map("lease_until")
+  course Course @relation(fields: [courseId], references: [id])
+  @@index([courseId, status, createdAt], map: "jobs_course_status")
+  @@map("sync_jobs")
+}
+
+model SourceConnection {
+  courseId String @map("course_id")
+  account String
+  codeDigest String? @map("code_digest")
+  expiresAt String @map("expires_at")
+  connectedAt String? @map("connected_at")
+  course Course @relation(fields: [courseId], references: [id])
+  @@id([courseId, account])
+  @@map("source_connections")
+}
